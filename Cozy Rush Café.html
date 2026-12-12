@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cozy Rush Café — Offline Barista Arcade</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & COZY COFFEE SHOP PALETTE
+       ========================================================================== */
+    :root {
+      --bg-wood-dark: #2c1e16;
+      --bg-wood-mid: #3e2b20;
+      --bg-cream: #fbf6ef;
+      --bg-card: #fffdf9;
+      --bg-tile: #f4ebe0;
+      --espresso: #3b2314;
+      --espresso-light: #5c3a24;
+      --terracotta: #d96b43;
+      --terracotta-dark: #b8532f;
+      --amber: #e69d35;
+      --amber-light: #fce9c5;
+      --matcha: #5e8c52;
+      --matcha-light: #e2f0de;
+      --berry: #8e4a6b;
+      --text-main: #2d1c12;
+      --text-muted: #7a6252;
+      --border-soft: #e3d5c5;
+      --success: #3e8e41;
+      --warning: #e09f1f;
+      --danger: #d64545;
+      --shadow-sm: 0 2px 6px rgba(44, 30, 22, 0.08);
+      --shadow-md: 0 6px 16px rgba(44, 30, 22, 0.14);
+      --shadow-lg: 0 12px 28px rgba(44, 30, 22, 0.24);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-wood-dark);
+      /* Subtle warm wood-grain & cozy café background pattern using pure CSS */
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(230, 157, 53, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(217, 107, 67, 0.14) 0%, transparent 50%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 2px,
+          transparent 2px,
+          transparent 18px
+        );
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       2. APP SHELL & HEADER BAR
+       ========================================================================== */
+    .app-container {
+      max-width: 1080px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 10px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    header.top-bar {
+      background: linear-gradient(135deg, var(--espresso) 0%, var(--espresso-light) 100%);
+      color: var(--bg-cream);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255, 235, 210, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--terracotta);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.2);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: #dfd0c0;
+      opacity: 0.9;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 5px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 68px;
+    }
+
+    .hud-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #d6c3b0;
+      font-weight: 700;
+    }
+
+    .hud-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-val.timer-urgent {
+      color: #ff7b7b;
+      animation: pulseText 0.7s infinite alternate;
+    }
+
+    .hud-val.combo-active {
+      color: #ffd166;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ==========================================================================
+       3. CUSTOMER COUNTER SECTION (TOP GAMEPLAY AREA)
+       ========================================================================== */
+    .counter-section {
+      background: var(--bg-cream);
+      /* Warm subway tile subtle pattern */
+      background-image:
+        linear-gradient(to right, rgba(190, 170, 150, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(190, 170, 150, 0.14) 1px, transparent 1px);
+      background-size: 28px 18px;
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-md);
+      border: 2px solid #e6d6c3;
+      position: relative;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--espresso);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player-turn-badge {
+      background: var(--terracotta);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .customers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      min-height: 196px;
+    }
+
+    .customer-slot {
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .customer-slot.occupied:hover {
+      transform: translateY(-2px);
+      border-color: var(--terracotta);
+      box-shadow: var(--shadow-md);
+    }
+
+    .customer-slot.occupied:active {
+      transform: scale(0.98);
+    }
+
+    .customer-slot.empty {
+      background: rgba(244, 235, 224, 0.55);
+      border: 2px dashed #d5c4b0;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: default;
+    }
+
+    .customer-slot.spawn-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .customer-slot.shake-error {
+      animation: shake 0.35s ease;
+      border-color: var(--danger);
+    }
+
+    .customer-slot.serve-success {
+      animation: successFlash 0.35s ease;
+      border-color: var(--success);
+    }
+
+    .cust-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .cust-identity {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .cust-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--amber-light);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      border: 1.5px solid #e6c697;
+      flex-shrink: 0;
+    }
+
+    .cust-name {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--espresso);
+      line-height: 1.1;
+    }
+
+    .cust-reward {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .patience-wrap {
+      width: 100%;
+      height: 7px;
+      background: #eaded0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .patience-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--success);
+      border-radius: 999px;
+      transition: width 0.1s linear, background-color 0.3s ease;
+    }
+
+    .ticket-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--bg-tile);
+      border-radius: 10px;
+      padding: 7px 8px;
+      border: 1px solid #e6d7c5;
+      flex-grow: 1;
+    }
+
+    .ticket-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .ticket-badge {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .badge-base { background: #e8d5c4; color: #4a2c18; }
+    .badge-milk { background: #dce8f2; color: #244866; }
+    .badge-flavor { background: #fce2ce; color: #8c3b19; }
+    .badge-bakery { background: #f3e0ec; color: #6e2b52; }
+
+    .tap-serve-hint {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--terracotta-dark);
+      background: rgba(217, 107, 67, 0.1);
+      padding: 3px;
+      border-radius: 6px;
+    }
+
+    /* ==========================================================================
+       4. CRAFTING WORKBENCH & VISUAL TRAY PREVIEW (BOTTOM GAMEPLAY AREA)
+       ========================================================================== */
+    .workbench {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 12px;
+      flex-grow: 1;
+    }
+
+    .stations-panel {
+      background: var(--bg-cream);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      border: 2px solid #e6d6c3;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .station-group {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+    }
+
+    .station-label {
+      font-size: 0.73rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ingredient-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .ingredient-row.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .ing-btn {
+      background: var(--bg-tile);
+      border: 2px solid #e2d3c1;
+      border-radius: 12px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      min-height: 54px;
+      text-align: center;
+    }
+
+    .ing-btn:hover {
+      background: #efe3d3;
+      border-color: var(--amber);
+      transform: translateY(-1px);
+    }
+
+    .ing-btn:active {
+      transform: scale(0.95);
+    }
+
+    .ing-btn.selected {
+      background: var(--amber-light);
+      border-color: var(--terracotta);
+      box-shadow: 0 0 0 2px rgba(217, 107, 67, 0.25);
+    }
+
+    .ing-emoji {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .ing-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--espresso);
+      line-height: 1.1;
+    }
+
+    /* Tray & Visual Cup Preview Panel */
+    .tray-panel {
+      background: linear-gradient(180deg, #f8efe4 0%, #efe1d0 100%);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      border: 2px solid #decbb6;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tray-stage {
+      background: #dfc8af;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      border: 2px solid #c9ae91;
+      box-shadow: inset 0 3px 8px rgba(59, 35, 20, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 175px;
+      position: relative;
+    }
+
+    .tray-visual-items {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 18px;
+      height: 112px;
+      width: 100%;
+    }
+
+    /* Dynamic CSS Drink Cup Visualization */
+    .cup-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .cup-topping-badge {
+      position: absolute;
+      top: -16px;
+      background: #fff;
+      border: 1.5px solid var(--terracotta);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--espresso);
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+      z-index: 3;
+      animation: popIn 0.2s ease;
+    }
+
+    .cup-glass {
+      width: 66px;
+      height: 84px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 3px solid #fff;
+      border-radius: 6px 6px 18px 18px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+      position: relative;
+    }
+
+    .cup-glass.iced {
+      border-radius: 6px 6px 12px 12px;
+      border-color: #e3f4ff;
+    }
+
+    .cup-layer {
+      width: 100%;
+      transition: height 0.25s ease, background-color 0.25s ease;
+    }
+
+    .cup-empty-text {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 4px;
+    }
+
+    .ice-cubes {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-around;
+      pointer-events: none;
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    .pastry-plate {
+      width: 68px;
+      height: 68px;
+      background: #fffdf9;
+      border: 3px solid #e6d7c5;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+      transition: transform 0.2s ease;
+    }
+
+    .pastry-plate.has-item {
+      animation: popIn 0.22s ease;
+      border-color: var(--amber);
+    }
+
+    .pastry-plate-emoji {
+      font-size: 1.85rem;
+      line-height: 1;
+    }
+
+    .pastry-plate-label {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .tray-summary-tags {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      min-height: 22px;
+    }
+
+    .summary-chip {
+      background: rgba(255, 253, 249, 0.9);
+      border: 1px solid #cbb398;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--espresso);
+    }
+
+    .tray-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-action:active {
+      transform: scale(0.96);
+    }
+
+    .btn-trash {
+      background: #e6d5c3;
+      color: var(--espresso);
+      border: 2px solid #cbb59d;
+    }
+
+    .btn-trash:hover {
+      background: #dcc6b0;
+    }
+
+    .btn-serve {
+      background: linear-gradient(135deg, var(--terracotta) 0%, var(--terracotta-dark) 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(217, 107, 67, 0.35);
+    }
+
+    .btn-serve:hover {
+      filter: brightness(1.06);
+    }
+
+    /* ==========================================================================
+       5. FLOATING FEEDBACK TOASTS & OVERLAY MODALS
+       ========================================================================== */
+    .toast-banner {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: var(--espresso);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 90;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      white-space: nowrap;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-banner.good { background: var(--success); }
+    .toast-banner.bad { background: var(--danger); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 18, 12, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: var(--bg-cream);
+      border: 3px solid #e6d3be;
+      border-radius: var(--radius-lg);
+      max-width: 540px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      animation: popIn 0.25s ease;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-logo {
+      font-size: 2.6rem;
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--espresso);
+    }
+
+    .modal-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .name-inputs-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #d8c7b4;
+      background: var(--bg-cream);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--espresso);
+      outline: none;
+    }
+
+    .input-group input:focus {
+      border-color: var(--terracotta);
+    }
+
+    .mode-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--terracotta);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .mode-btn.primary {
+      background: linear-gradient(135deg, #fff8f0 0%, #fdebd8 100%);
+      border-color: var(--terracotta);
+    }
+
+    .mode-btn-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--espresso);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-btn-desc {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .leaderboard-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .lb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--espresso);
+      text-transform: uppercase;
+    }
+
+    .lb-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      padding: 5px 8px;
+      background: var(--bg-tile);
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .lb-rank {
+      color: var(--terracotta-dark);
+      font-weight: 900;
+      margin-right: 6px;
+    }
+
+    .modal-footer-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      background: var(--espresso);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--espresso);
+      border: 2px solid #cbb69e;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .summary-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat-box-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--terracotta-dark);
+    }
+
+    .stat-box-lbl {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .p2p-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .p2p-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .p2p-card.winner {
+      border-color: var(--amber);
+      background: #fffaf0;
+      box-shadow: 0 0 0 3px rgba(230, 157, 53, 0.2);
+    }
+
+    /* ==========================================================================
+       6. ANIMATIONS & RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes successFlash {
+      0% { transform: scale(1); background-color: #e6f7e6; }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulseText {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    @media (max-width: 820px) {
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .tray-stage {
+        min-height: 138px;
+        padding: 10px;
+      }
+      .tray-visual-items {
+        height: 88px;
+      }
+      .cup-glass {
+        width: 56px;
+        height: 72px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-container {
+        padding: 8px 8px 14px;
+        gap: 8px;
+      }
+      .customers-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .customer-slot.empty {
+        display: none;
+      }
+      .customer-slot.empty:first-child {
+        display: flex;
+        min-height: 70px;
+      }
+      .ingredient-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .ingredient-row.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .mode-cards, .name-inputs-box, .p2p-compare {
+        grid-template-columns: 1fr;
+      }
+      .hud-pill {
+        min-width: 58px;
+        padding: 4px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Feedback Toast -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <div class="app-container">
+    <!-- Top Header & Live HUD -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">☕</div>
+        <div>
+          <div class="brand-title">Cozy Rush Café</div>
+          <div class="brand-sub">100% Offline Barista Arcade</div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="hud-pill">
+          <span class="hud-label">Time</span>
+          <span id="hudTime" class="hud-val">90s</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span id="hudScore" class="hud-val">$0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Combo</span>
+          <span id="hudCombo" class="hud-val">1.0x</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Served</span>
+          <span id="hudServed" class="hud-val">0</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnMute" class="icon-btn" title="Toggle Sound Effects" aria-label="Toggle Sound">🔊 Sound</button>
+        <button id="btnMenu" class="icon-btn" title="Open Menu & Rules">🏠 Menu</button>
+      </div>
+    </header>
+
+    <!-- Customer Order Counter (Up to 3 Active Tickets) -->
+    <section class="counter-section" aria-label="Customer Counter">
+      <div class="section-header">
+        <div class="section-title">🛎️ Order Counter <span style="font-weight:600;color:var(--text-muted);font-size:0.75rem;">(Tap matching customer or hit Serve)</span></div>
+        <div id="turnIndicator" class="player-turn-badge">Morning Rush</div>
+      </div>
+      <div id="customersGrid" class="customers-grid">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Interactive Drink & Bakery Crafting Workbench -->
+    <main class="workbench">
+      <!-- Left: Ingredient Stations -->
+      <section class="stations-panel" aria-label="Ingredient Stations">
+        <!-- Station 1: Base -->
+        <div class="station-group">
+          <div class="station-label">
+            <span>1. Drink Base</span>
+            <span id="lblBase">Required</span>
+          </div>
+          <div class="ingredient-row" id="stationBase"></div>
+        </div>
+
+        <!-- Station 2: Milk / Liquid -->
+        <div class="station-group">
+          <div class="station-label">
+            <span>2. Milk / Liquid</span>
+            <span id="lblMilk">Optional</span>
+          </div>
+          <div class="ingredient-row" id="stationMilk"></div>
+        </div>
+
+        <!-- Station 3: Flavor / Topping -->
+        <div class="station-group">
+          <div class="station-label">
+            <span>3. Flavor / Topping</span>
+            <span id="lblFlavor">Optional</span>
+          </div>
+          <div class="ingredient-row" id="stationFlavor"></div>
+        </div>
+
+        <!-- Station 4: Bakery Case -->
+        <div class="station-group">
+          <div class="station-label">
+            <span>4. Bakery Add-on</span>
+            <span id="lblBakery">Tap again to remove</span>
+          </div>
+          <div class="ingredient-row cols-3" id="stationBakery"></div>
+        </div>
+      </section>
+
+      <!-- Right: Visual Serving Tray & Controls -->
+      <aside class="tray-panel" aria-label="Serving Tray">
+        <div>
+          <div class="section-title" style="margin-bottom:8px;">🍽️ Barista Prep Tray</div>
+          <div class="tray-stage">
+            <div class="tray-visual-items">
+              <!-- Visual Cup -->
+              <div class="cup-wrapper">
+                <div id="cupToppingBadge" class="cup-topping-badge" style="display:none;"></div>
+                <div id="cupGlass" class="cup-glass">
+                  <div id="cupEmptyText" class="cup-empty-text">Empty Cup</div>
+                  <div id="layerBase" class="cup-layer" style="height:0%;"></div>
+                  <div id="layerMilk" class="cup-layer" style="height:0%;"></div>
+                  <div id="iceCubes" class="ice-cubes" style="display:none;">🧊🧊</div>
+                </div>
+              </div>
+
+              <!-- Visual Pastry Plate -->
+              <div id="pastryPlate" class="pastry-plate" title="Bakery Side">
+                <div id="pastryEmoji" class="pastry-plate-emoji">🍽️</div>
+                <div id="pastryLabel" class="pastry-plate-label">No Pastry</div>
+              </div>
+            </div>
+
+            <div id="traySummaryTags" class="tray-summary-tags">
+              <span class="summary-chip">Select ingredients to begin</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tray-actions">
+          <button id="btnTrash" class="btn-action btn-trash" type="button">🗑️ Trash</button>
+          <button id="btnServe" class="btn-action btn-serve" type="button">🛎️ Serve Order</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+       START / MAIN MENU MODAL
+       ========================================================================== -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-logo">☕🥐✨</div>
+        <h1 class="modal-title">Cozy Rush Café</h1>
+        <p class="modal-subtitle">Craft drinks & pastries fast before customers lose patience! Works 100% offline—share this file with friends to compete.</p>
+      </div>
+
+      <div class="name-inputs-box">
+        <div class="input-group">
+          <label for="p1NameInput">Barista 1 Name</label>
+          <input id="p1NameInput" type="text" maxlength="16" value="Barista 1" placeholder="Player 1" />
+        </div>
+        <div class="input-group">
+          <label for="p2NameInput">Barista 2 (Pass & Play)</label>
+          <input id="p2NameInput" type="text" maxlength="16" value="Barista 2" placeholder="Player 2" />
+        </div>
+      </div>
+
+      <div class="mode-cards">
+        <button id="btnStartSolo" class="mode-btn primary" type="button">
+          <span class="mode-btn-title">⏱️ Morning Rush (90s)</span>
+          <span class="mode-btn-desc">Solo arcade time attack! Build combos for huge tips and climb the local leaderboard.</span>
+        </button>
+
+        <button id="btnStartP2P" class="mode-btn" type="button">
+          <span class="mode-btn-title">🤝 Pass & Play (2P)</span>
+          <span class="mode-btn-desc">60s shift for Barista 1, then pass the device to Barista 2 to crown the café champion!</span>
+        </button>
+      </div>
+
+      <!-- Local Leaderboard -->
+      <div class="leaderboard-box">
+        <div class="lb-header">
+          <span>🏆 Local High Scores</span>
+          <button id="btnClearScores" style="background:none;border:none;color:var(--text-muted);font-size:0.7rem;cursor:pointer;text-decoration:underline;">Reset</button>
+        </div>
+        <ul id="leaderboardList" class="lb-list"></ul>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button id="btnDownloadGame" class="btn-secondary" type="button">📥 Save Offline HTML to Share with Friends</button>
+        <button id="btnResumeGame" class="btn-outline" type="button" style="display:none;">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       ROUND TRANSITION / GAME OVER MODAL
+       ========================================================================== -->
+  <div id="endModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div id="endLogo" class="modal-logo">🎉☕</div>
+        <h2 id="endTitle" class="modal-title">Shift Complete!</h2>
+        <p id="endSubtitle" class="modal-subtitle">Great hustle behind the espresso bar.</p>
+      </div>
+
+      <div id="endDynamicBody"></div>
+
+      <div class="modal-footer-actions" style="margin-top:14px;">
+        <button id="btnEndPrimary" class="btn-secondary" type="button">Play Again</button>
+        <button id="btnEndMenu" class="btn-outline" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. PURE WEB AUDIO API SYNTHESIZER (ZERO EXTERNAL AUDIO FILES)
+       ========================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, type, duration, gainVal = 0.14, delay = 0) {
+        if (muted) return;
+        ensureContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playNoise(duration, gainVal = 0.08) {
+        if (muted) return;
+        ensureContext();
+        if (!ctx) return;
+
+        const bufferSize = ctx.sampleRate * duration;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800;
+
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        isMuted() {
+          return muted;
+        },
+        click() {
+          playTone(520, 'triangle', 0.07, 0.1);
+        },
+        steam() {
+          playNoise(0.18, 0.09);
+          playTone(340, 'sine', 0.09, 0.08);
+        },
+        trash() {
+          playTone(210, 'sawtooth', 0.12, 0.08);
+          playTone(150, 'sawtooth', 0.14, 0.08, 0.06);
+        },
+        serve(combo = 1) {
+          // Cash register bell + combo pitch escalation
+          const boost = Math.min(combo - 1, 6) * 45;
+          playTone(880 + boost, 'sine', 0.22, 0.16, 0);
+          playTone(1318.5 + boost, 'sine', 0.35, 0.18, 0.08);
+        },
+        error() {
+          playTone(175, 'sawtooth', 0.18, 0.14, 0);
+          playTone(145, 'sawtooth', 0.22, 0.14, 0.11);
+        },
+        arrive() {
+          playTone(660, 'sine', 0.08, 0.06, 0);
+          playTone(820, 'sine', 0.1, 0.06, 0.06);
+        },
+        roundEnd() {
+          playTone(523.25, 'triangle', 0.18, 0.15, 0);
+          playTone(659.25, 'triangle', 0.18, 0.15, 0.14);
+          playTone(783.99, 'triangle', 0.18, 0.15, 0.28);
+          playTone(1046.5, 'triangle', 0.4, 0.18, 0.42);
+        }
+      };
+    })();
+
+    /* ==========================================================================
+       2. GAME DATA DEFINITIONS (INGREDIENTS, CUSTOMERS, STORAGE)
+       ========================================================================== */
+    const BASES = [
+      { id: 'espresso', name: 'Espresso', emoji: '☕', color: '#4b2816' },
+      { id: 'coldbrew', name: 'Cold Brew', emoji: '🧊', color: '#3a1e10' },
+      { id: 'matcha',   name: 'Matcha',   emoji: '🍵', color: '#6b9e59' },
+      { id: 'blacktea', name: 'Black Tea',emoji: '🫖', color: '#a85024' }
+    ];
+
+    const MILKS = [
+      { id: 'whole', name: 'Whole Milk', emoji: '🥛', color: '#fffaf0' },
+      { id: 'oat',   name: 'Oat Milk',   emoji: '🌾', color: '#efe2c8' },
+      { id: 'ice',   name: 'Ice & Water',emoji: '💧', color: '#cbe8f7' },
+      { id: 'none',  name: 'No Milk',    emoji: '🚫', color: 'transparent' }
+    ];
+
+    const FLAVORS = [
+      { id: 'vanilla', name: 'Vanilla Syrup', emoji: '🌼' },
+      { id: 'caramel', name: 'Caramel Drizzle', emoji: '🍯' },
+      { id: 'passion', name: 'Passion Fruit', emoji: '🥭' },
+      { id: 'cocoa',   name: 'Cocoa Powder', emoji: '🍫' }
+    ];
+
+    const BAKERIES = [
+      { id: 'croissant', name: 'Croissant', emoji: '🥐' },
+      { id: 'cinnamon',  name: 'Cinnamon Roll', emoji: '🍥' },
+      { id: 'muffin',    name: 'Blueberry Muffin', emoji: '🧁' }
+    ];
+
+    const CUSTOMERS = [
+      { name: 'Maya',   avatar: '👩🏽‍🎨' },
+      { name: 'Leo',    avatar: '🧑🏻‍💻' },
+      { name: 'Grandpa Joe', avatar: '👴🏼' },
+      { name: 'Chloe',  avatar: '👩🏻‍🎓' },
+      { name: 'Mateo',  avatar: '🧔🏽‍♂️' },
+      { name: 'Hana',   avatar: '👩🏻' },
+      { name: 'Sam',    avatar: '🧑🏾‍🍳' },
+      { name: 'Nora',   avatar: '👵🏽' }
+    ];
+
+    const STORAGE_KEY = 'cozy_rush_cafe_leaderboard_v1';
+
+    /* ==========================================================================
+       3. GAME STATE
+       ========================================================================== */
+    const state = {
+      mode: 'solo', // 'solo' | 'p2p'
+      activePlayer: 1, // 1 or 2
+      p1Name: 'Barista 1',
+      p2Name: 'Barista 2',
+      p1Result: null,
+      p2Result: null,
+
+      running: false,
+      paused: false,
+      timeLeft: 90,
+      score: 0,
+      combo: 1.0,
+      servedCount: 0,
+      attemptsCount: 0,
+      elapsedTotal: 0,
+
+      slots: [null, null, null],
+      spawnCooldown: 0.6,
+
+      tray: {
+        base: null,
+        milk: 'none',
+        flavor: null,
+        bakery: null
+      },
+
+      lastFrameTime: 0
+    };
+
+    /* ==========================================================================
+       4. DOM REFERENCES & INITIALIZATION
+       ========================================================================== */
+    const dom = {
+      hudTime: document.getElementById('hudTime'),
+      hudScore: document.getElementById('hudScore'),
+      hudCombo: document.getElementById('hudCombo'),
+      hudServed: document.getElementById('hudServed'),
+      turnIndicator: document.getElementById('turnIndicator'),
+      customersGrid: document.getElementById('customersGrid'),
+
+      stationBase: document.getElementById('stationBase'),
+      stationMilk: document.getElementById('stationMilk'),
+      stationFlavor: document.getElementById('stationFlavor'),
+      stationBakery: document.getElementById('stationBakery'),
+
+      cupGlass: document.getElementById('cupGlass'),
+      cupEmptyText: document.getElementById('cupEmptyText'),
+      layerBase: document.getElementById('layerBase'),
+      layerMilk: document.getElementById('layerMilk'),
+      iceCubes: document.getElementById('iceCubes'),
+      cupToppingBadge: document.getElementById('cupToppingBadge'),
+      pastryPlate: document.getElementById('pastryPlate'),
+      pastryEmoji: document.getElementById('pastryEmoji'),
+      pastryLabel: document.getElementById('pastryLabel'),
+      traySummaryTags: document.getElementById('traySummaryTags'),
+
+      btnTrash: document.getElementById('btnTrash'),
+      btnServe: document.getElementById('btnServe'),
+      btnMute: document.getElementById('btnMute'),
+      btnMenu: document.getElementById('btnMenu'),
+
+      toastBanner: document.getElementById('toastBanner'),
+      startModal: document.getElementById('startModal'),
+      endModal: document.getElementById('endModal'),
+      p1NameInput: document.getElementById('p1NameInput'),
+      p2NameInput: document.getElementById('p2NameInput'),
+      leaderboardList: document.getElementById('leaderboardList'),
+      btnResumeGame: document.getElementById('btnResumeGame'),
+
+      endLogo: document.getElementById('endLogo'),
+      endTitle: document.getElementById('endTitle'),
+      endSubtitle: document.getElementById('endSubtitle'),
+      endDynamicBody: document.getElementById('endDynamicBody'),
+      btnEndPrimary: document.getElementById('btnEndPrimary'),
+      btnEndMenu: document.getElementById('btnEndMenu')
+    };
+
+    let toastTimeout = null;
+    function showToast(msg, variant = '') {
+      dom.toastBanner.textContent = msg;
+      dom.toastBanner.className = 'toast-banner show ' + variant;
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        dom.toastBanner.classList.remove('show');
+      }, 1700);
+    }
+
+    /* ==========================================================================
+       5. RENDER INGREDIENT BUTTONS & TRAY VISUALIZER
+       ========================================================================== */
+    function buildStations() {
+      // Bases
+      dom.stationBase.innerHTML = BASES.map(b => `
+        <button type="button" class="ing-btn" data-type="base" data-id="${b.id}">
+          <span class="ing-emoji">${b.emoji}</span>
+          <span class="ing-name">${b.name}</span>
+        </button>
+      `).join('');
+
+      // Milks
+      dom.stationMilk.innerHTML = MILKS.map(m => `
+        <button type="button" class="ing-btn" data-type="milk" data-id="${m.id}">
+          <span class="ing-emoji">${m.emoji}</span>
+          <span class="ing-name">${m.name}</span>
+        </button>
+      `).join('');
+
+      // Flavors (plus "None" toggle behavior when clicked again)
+      dom.stationFlavor.innerHTML = FLAVORS.map(f => `
+        <button type="button" class="ing-btn" data-type="flavor" data-id="${f.id}">
+          <span class="ing-emoji">${f.emoji}</span>
+          <span class="ing-name">${f.name}</span>
+        </button>
+      `).join('');
+
+      // Bakeries
+      dom.stationBakery.innerHTML = BAKERIES.map(bk => `
+        <button type="button" class="ing-btn" data-type="bakery" data-id="${bk.id}">
+          <span class="ing-emoji">${bk.emoji}</span>
+          <span class="ing-name">${bk.name}</span>
+        </button>
+      `).join('');
+
+      // Attach listeners
+      document.querySelectorAll('.ing-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.type;
+          const id = btn.dataset.id;
+          handleIngredientClick(type, id);
+        });
+      });
+    }
+
+    function handleIngredientClick(type, id) {
+      if (!state.running || state.paused) return;
+
+      if (type === 'base') {
+        state.tray.base = id;
+        SoundFX.steam();
+      } else if (type === 'milk') {
+        state.tray.milk = id;
+        SoundFX.click();
+      } else if (type === 'flavor') {
+        // Toggle off if already selected
+        state.tray.flavor = (state.tray.flavor === id) ? null : id;
+        SoundFX.click();
+      } else if (type === 'bakery') {
+        // Toggle off if already selected
+        state.tray.bakery = (state.tray.bakery === id) ? null : id;
+        SoundFX.click();
+      }
+
+      updateStationSelectionUI();
+      renderTray();
+    }
+
+    function updateStationSelectionUI() {
+      document.querySelectorAll('.ing-btn').forEach(btn => {
+        const { type, id } = btn.dataset;
+        let isSelected = false;
+        if (type === 'base') isSelected = state.tray.base === id;
+        if (type === 'milk') isSelected = state.tray.milk === id;
+        if (type === 'flavor') isSelected = state.tray.flavor === id;
+        if (type === 'bakery') isSelected = state.tray.bakery === id;
+        btn.classList.toggle('selected', isSelected);
+      });
+    }
+
+    function renderTray() {
+      const { base, milk, flavor, bakery } = state.tray;
+      const baseObj = BASES.find(b => b.id === base);
+      const milkObj = MILKS.find(m => m.id === milk);
+      const flavorObj = FLAVORS.find(f => f.id === flavor);
+      const bakeryObj = BAKERIES.find(b => b.id === bakery);
+
+      // Update Visual Cup
+      if (!baseObj && milk === 'none') {
+        dom.cupEmptyText.style.display = 'grid';
+        dom.layerBase.style.height = '0%';
+        dom.layerMilk.style.height = '0%';
+      } else {
+        dom.cupEmptyText.style.display = 'none';
+        if (baseObj) {
+          dom.layerBase.style.backgroundColor = baseObj.color;
+          dom.layerBase.style.height = (milk && milk !== 'none') ? '48%' : '76%';
+        } else {
+          dom.layerBase.style.height = '0%';
+        }
+
+        if (milkObj && milkObj.id !== 'none') {
+          dom.layerMilk.style.backgroundColor = milkObj.color;
+          dom.layerMilk.style.height = baseObj ? '34%' : '55%';
+        } else {
+          dom.layerMilk.style.height = '0%';
+        }
+      }
+
+      // Iced visual indicator
+      const isIced = (base === 'coldbrew' || milk === 'ice');
+      dom.cupGlass.classList.toggle('iced', isIced);
+      dom.iceCubes.style.display = isIced ? 'flex' : 'none';
+
+      // Flavor badge
+      if (flavorObj) {
+        dom.cupToppingBadge.style.display = 'block';
+        dom.cupToppingBadge.textContent = `${flavorObj.emoji} ${flavorObj.name}`;
+      } else {
+        dom.cupToppingBadge.style.display = 'none';
+      }
+
+      // Pastry plate
+      if (bakeryObj) {
+        dom.pastryPlate.classList.add('has-item');
+        dom.pastryEmoji.textContent = bakeryObj.emoji;
+        dom.pastryLabel.textContent = bakeryObj.name;
+      } else {
+        dom.pastryPlate.classList.remove('has-item');
+        dom.pastryEmoji.textContent = '🍽️';
+        dom.pastryLabel.textContent = 'No Pastry';
+      }
+
+      // Summary chips
+      const chips = [];
+      if (baseObj) chips.push(`${baseObj.emoji} ${baseObj.name}`);
+      if (milkObj && milkObj.id !== 'none') chips.push(`${milkObj.emoji} ${milkObj.name}`);
+      if (flavorObj) chips.push(`${flavorObj.emoji} ${flavorObj.name}`);
+      if (bakeryObj) chips.push(`${bakeryObj.emoji} ${bakeryObj.name}`);
+
+      dom.traySummaryTags.innerHTML = chips.length
+        ? chips.map(c => `<span class="summary-chip">${c}</span>`).join('')
+        : `<span class="summary-chip">Select a Drink Base to start</span>`;
+    }
+
+    function clearTray(playSound = false) {
+      state.tray = {
+        base: null,
+        milk: 'none',
+        flavor: null,
+        bakery: null
+      };
+      if (playSound) SoundFX.trash();
+      updateStationSelectionUI();
+      renderTray();
+    }
+
+    /* ==========================================================================
+       6. CUSTOMER ORDER GENERATION & MATCHING LOGIC
+       ========================================================================== */
+    function generateOrder() {
+      // Escalate complexity slightly as elapsed time increases
+      const difficulty = Math.min(1, state.elapsedTotal / 65);
+
+      const base = BASES[Math.floor(Math.random() * BASES.length)];
+
+      // 75% chance customer wants a specific milk/ice, 25% black/plain
+      let milk = MILKS[3]; // 'none'
+      if (Math.random() < 0.78) {
+        const milkChoices = MILKS.slice(0, 3);
+        milk = milkChoices[Math.floor(Math.random() * milkChoices.length)];
+      }
+
+      // 65% chance customer wants a flavor/topping
+      let flavor = null;
+      if (Math.random() < 0.65) {
+        flavor = FLAVORS[Math.floor(Math.random() * FLAVORS.length)];
+      }
+
+      // 45% + difficulty chance customer adds a pastry
+      let bakery = null;
+      if (Math.random() < (0.42 + difficulty * 0.25)) {
+        bakery = BAKERIES[Math.floor(Math.random() * BAKERIES.length)];
+      }
+
+      const cust = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+
+      // Calculate base dollar payout based on order complexity
+      let payout = 8;
+      if (milk.id !== 'none') payout += 3;
+      if (flavor) payout += 4;
+      if (bakery) payout += 5;
+
+      // Patience scales slightly shorter as game progresses (22s down to 15s)
+      const maxPatience = Math.max(14.5, 22 - difficulty * 6.5);
+
+      return {
+        id: Date.now() + Math.random(),
+        customerName: cust.name,
+        avatar: cust.avatar,
+        base: base.id,
+        milk: milk.id,
+        flavor: flavor ? flavor.id : null,
+        bakery: bakery ? bakery.id : null,
+        payout,
+        patience: maxPatience,
+        maxPatience,
+        justSpawned: true
+      };
+    }
+
+    function doesTrayMatchOrder(order) {
+      if (!order) return false;
+      return (
+        state.tray.base === order.base &&
+        state.tray.milk === order.milk &&
+        state.tray.flavor === order.flavor &&
+        state.tray.bakery === order.bakery
+      );
+    }
+
+    function serveOrder(slotIndex = null) {
+      if (!state.running || state.paused) return;
+
+      if (!state.tray.base) {
+        SoundFX.error();
+        showToast('Pick a Drink Base first!', 'bad');
+        return;
+      }
+
+      state.attemptsCount++;
+
+      // If user clicked a specific customer slot, check that slot first; otherwise find any matching slot
+      let matchedIndex = -1;
+      if (slotIndex !== null && state.slots[slotIndex]) {
+        if (doesTrayMatchOrder(state.slots[slotIndex])) {
+          matchedIndex = slotIndex;
+        } else {
+          // Wrong customer slot clicked
+          handleMistake(slotIndex);
+          return;
+        }
+      } else {
+        matchedIndex = state.slots.findIndex(order => doesTrayMatchOrder(order));
+      }
+
+      if (matchedIndex === -1) {
+        handleMistake(null);
+        return;
+      }
+
+      // Successful delivery!
+      const order = state.slots[matchedIndex];
+      const patienceRatio = order.patience / order.maxPatience;
+      const speedTip = patienceRatio > 0.6 ? 4 : (patienceRatio > 0.3 ? 2 : 0);
+      const earned = Math.round((order.payout + speedTip) * state.combo);
+
+      state.score += earned;
+      state.servedCount++;
+      state.combo = Math.min(3.0, +(state.combo + 0.25).toFixed(2));
+
+      SoundFX.serve(Math.round(state.combo * 2));
+      showToast(`+$${earned} served to ${order.customerName}! (${state.combo.toFixed(2)}x)`, 'good');
+
+      // Visual flash on slot before clearing
+      const slotEl = dom.customersGrid.children[matchedIndex];
+      if (slotEl) slotEl.classList.add('serve-success');
+
+      state.slots[matchedIndex] = null;
+      state.spawnCooldown = Math.min(state.spawnCooldown, 0.7);
+      clearTray(false);
+      updateHUD();
+      renderCustomers();
+    }
+
+    function handleMistake(slotIndex) {
+      state.combo = 1.0;
+      SoundFX.error();
+      showToast('Order mismatch! Check the ticket carefully.', 'bad');
+      updateHUD();
+
+      if (slotIndex !== null && dom.customersGrid.children[slotIndex]) {
+        const el = dom.customersGrid.children[slotIndex];
+        el.classList.remove('shake-error');
+        void el.offsetWidth; // trigger reflow
+        el.classList.add('shake-error');
+      }
+    }
+
+    function renderCustomers() {
+      dom.customersGrid.innerHTML = state.slots.map((order, idx) => {
+        if (!order) {
+          return `<div class="customer-slot empty">Waiting for next guest...</div>`;
+        }
+
+        const baseObj = BASES.find(b => b.id === order.base);
+        const milkObj = MILKS.find(m => m.id === order.milk);
+        const flavorObj = FLAVORS.find(f => f.id === order.flavor);
+        const bakeryObj = BAKERIES.find(b => b.id === order.bakery);
+
+        const pct = Math.max(0, Math.min(100, (order.patience / order.maxPatience) * 100));
+        let barColor = 'var(--success)';
+        if (pct < 30) barColor = 'var(--danger)';
+        else if (pct < 60) barColor = 'var(--warning)';
+
+        const isReadyMatch = doesTrayMatchOrder(order);
+        const popClass = order.justSpawned ? 'spawn-pop' : '';
+        order.justSpawned = false;
+
+        return `
+          <div class="customer-slot occupied ${popClass}" data-slot="${idx}" style="${isReadyMatch ? 'border-color: var(--success); box-shadow: 0 0 0 3px rgba(62,142,65,0.22);' : ''}">
+            <div>
+              <div class="cust-top">
+                <div class="cust-identity">
+                  <div class="cust-avatar">${order.avatar}</div>
+                  <div>
+                    <div class="cust-name">${order.customerName}</div>
+                    <div class="cust-reward">Base $${order.payout} + Tip</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="patience-wrap">
+                <div class="patience-fill" style="width:${pct.toFixed(1)}%; background:${barColor};"></div>
+              </div>
+
+              <div class="ticket-list">
+                <div class="ticket-item">
+                  <span class="ticket-badge badge-base">Base</span>
+                  <span>${baseObj.emoji} ${baseObj.name}</span>
+                </div>
+                <div class="ticket-item">
+                  <span class="ticket-badge badge-milk">Milk</span>
+                  <span>${milkObj.emoji} ${milkObj.name}</span>
+                </div>
+                ${flavorObj ? `
+                  <div class="ticket-item">
+                    <span class="ticket-badge badge-flavor">Flavor</span>
+                    <span>${flavorObj.emoji} ${flavorObj.name}</span>
+                  </div>
+                ` : ''}
+                ${bakeryObj ? `
+                  <div class="ticket-item">
+                    <span class="ticket-badge badge-bakery">Side</span>
+                    <span>${bakeryObj.emoji} ${bakeryObj.name}</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="tap-serve-hint" style="${isReadyMatch ? 'background:var(--success);color:#fff;' : ''}">
+              ${isReadyMatch ? '✨ Ready! Tap to Serve!' : 'Tap card to deliver'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Attach click handlers to occupied slots
+      dom.customersGrid.querySelectorAll('.customer-slot.occupied').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = Number(el.dataset.slot);
+          serveOrder(idx);
+        });
+      });
+    }
+
+    function updateHUD() {
+      const secs = Math.max(0, Math.ceil(state.timeLeft));
+      dom.hudTime.textContent = `${secs}s`;
+      dom.hudTime.classList.toggle('timer-urgent', secs <= 12 && state.running);
+
+      dom.hudScore.textContent = `$${state.score}`;
+      dom.hudCombo.textContent = `${state.combo.toFixed(2)}x`;
+      dom.hudCombo.classList.toggle('combo-active', state.combo > 1.0);
+      dom.hudServed.textContent = state.servedCount;
+    }
+
+    /* ==========================================================================
+       7. MAIN GAME LOOP (REQUESTANIMATIONFRAME)
+       ========================================================================== */
+    function gameLoop(timestamp) {
+      if (!state.running) return;
+      if (state.paused) {
+        state.lastFrameTime = timestamp;
+        requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      const dt = Math.min(0.1, (timestamp - state.lastFrameTime) / 1000);
+      state.lastFrameTime = timestamp;
+
+      state.timeLeft -= dt;
+      state.elapsedTotal += dt;
+
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        updateHUD();
+        finishShift();
+        return;
+      }
+
+      // Spawn new customers into empty slots
+      state.spawnCooldown -= dt;
+      if (state.spawnCooldown <= 0) {
+        const emptyIdx = state.slots.findIndex(s => s === null);
+        if (emptyIdx !== -1) {
+          state.slots[emptyIdx] = generateOrder();
+          SoundFX.arrive();
+          const activeCount = state.slots.filter(Boolean).length;
+          state.spawnCooldown = activeCount < 2 ? 1.4 : 3.2;
+        } else {
+          state.spawnCooldown = 1.2;
+        }
+      }
+
+      // Update patience timers for active customers
+      let needsRender = false;
+      for (let i = 0; i < state.slots.length; i++) {
+        const order = state.slots[i];
+        if (order) {
+          order.patience -= dt;
+          if (order.patience <= 0) {
+            // Customer left unhappy
+            state.slots[i] = null;
+            state.combo = 1.0;
+            SoundFX.error();
+            showToast(`${order.customerName} left tired of waiting!`, 'bad');
+            state.spawnCooldown = Math.min(state.spawnCooldown, 1.0);
+          }
+          needsRender = true;
+        }
+      }
+
+      updateHUD();
+      if (needsRender) renderCustomers();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    /* ==========================================================================
+       8. MODES, PASS & PLAY FLOW, AND LOCAL HIGH SCORES
+       ========================================================================== */
+    function startShift(mode, playerNum = 1) {
+      state.p1Name = (dom.p1NameInput.value || 'Barista 1').trim();
+      state.p2Name = (dom.p2NameInput.value || 'Barista 2').trim();
+
+      state.mode = mode;
+      state.activePlayer = playerNum;
+      state.running = true;
+      state.paused = false;
+      state.timeLeft = mode === 'solo' ? 90 : 60;
+      state.score = 0;
+      state.combo = 1.0;
+      state.servedCount = 0;
+      state.attemptsCount = 0;
+      state.elapsedTotal = 0;
+      state.slots = [generateOrder(), null, null];
+      state.spawnCooldown = 1.6;
+
+      if (mode === 'solo') {
+        dom.turnIndicator.textContent = `☕ ${state.p1Name} • Morning Rush`;
+      } else {
+        const activeName = playerNum === 1 ? state.p1Name : state.p2Name;
+        dom.turnIndicator.textContent = `🤝 Player ${playerNum}: ${activeName}`;
+      }
+
+      clearTray(false);
+      updateHUD();
+      renderCustomers();
+
+      dom.startModal.classList.add('hidden');
+      dom.endModal.classList.add('hidden');
+      dom.btnResumeGame.style.display = 'none';
+
+      state.lastFrameTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function finishShift() {
+      state.running = false;
+      SoundFX.roundEnd();
+
+      const accuracy = state.attemptsCount > 0
+        ? Math.round((state.servedCount / state.attemptsCount) * 100)
+        : 100;
+
+      const currentResult = {
+        name: state.activePlayer === 1 ? state.p1Name : state.p2Name,
+        score: state.score,
+        served: state.servedCount,
+        accuracy
+      };
+
+      // Save score to localStorage
+      saveHighScore(currentResult.name, currentResult.score, state.mode === 'solo' ? '90s Rush' : '60s 2P');
+      renderLeaderboard();
+
+      if (state.mode === 'p2p' && state.activePlayer === 1) {
+        // Store Player 1's score and prompt device handoff to Player 2
+        state.p1Result = currentResult;
+        dom.endLogo.textContent = '🤝📱';
+        dom.endTitle.textContent = `${state.p1Name} Scored $${currentResult.score}!`;
+        dom.endSubtitle.textContent = `Pass the device to ${state.p2Name} for their 60-second barista shift!`;
+        dom.endDynamicBody.innerHTML = `
+          <div class="summary-stats-grid">
+            <div class="stat-box">
+              <div class="stat-box-val">$${currentResult.score}</div>
+              <div class="stat-box-lbl">Tips Earned</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-val">${currentResult.served}</div>
+              <div class="stat-box-lbl">Orders Served</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-val">${currentResult.accuracy}%</div>
+              <div class="stat-box-lbl">Accuracy</div>
+            </div>
+          </div>
+        `;
+        dom.btnEndPrimary.textContent = `Start ${state.p2Name}'s Turn →`;
+        dom.btnEndPrimary.onclick = () => startShift('p2p', 2);
+        dom.endModal.classList.remove('hidden');
+        return;
+      }
+
+      if (state.mode === 'p2p' && state.activePlayer === 2) {
+        // Show 2-Player Head-to-Head Comparison
+        state.p2Result = currentResult;
+        const p1 = state.p1Result;
+        const p2 = state.p2Result;
+        let headline = "It's a Tie!";
+        if (p1.score > p2.score) headline = `🏆 ${p1.name} Wins!`;
+        else if (p2.score > p1.score) headline = `🏆 ${p2.name} Wins!`;
+
+        dom.endLogo.textContent = '🏆☕';
+        dom.endTitle.textContent = headline;
+        dom.endSubtitle.textContent = 'Pass & Play Showdown Results';
+        dom.endDynamicBody.innerHTML = `
+          <div class="p2p-compare">
+            <div class="p2p-card ${p1.score >= p2.score ? 'winner' : ''}">
+              <div style="font-weight:900;font-size:1rem;color:var(--espresso);">${p1.name}</div>
+              <div style="font-size:1.6rem;font-weight:900;color:var(--terracotta-dark);margin:4px 0;">$${p1.score}</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);font-weight:700;">${p1.served} served • ${p1.accuracy}% acc</div>
+            </div>
+            <div class="p2p-card ${p2.score >= p1.score ? 'winner' : ''}">
+              <div style="font-weight:900;font-size:1rem;color:var(--espresso);">${p2.name}</div>
+              <div style="font-size:1.6rem;font-weight:900;color:var(--terracotta-dark);margin:4px 0;">$${p2.score}</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);font-weight:700;">${p2.served} served • ${p2.accuracy}% acc</div>
+            </div>
+          </div>
+        `;
+        dom.btnEndPrimary.textContent = '🔄 Rematch (Pass & Play)';
+        dom.btnEndPrimary.onclick = () => startShift('p2p', 1);
+        dom.endModal.classList.remove('hidden');
+        return;
+      }
+
+      // Solo Morning Rush Summary
+      dom.endLogo.textContent = '🎉☕';
+      dom.endTitle.textContent = `${currentResult.name}'s Shift Complete!`;
+      dom.endSubtitle.textContent = 'Your score has been saved to the local leaderboard.';
+      dom.endDynamicBody.innerHTML = `
+        <div class="summary-stats-grid">
+          <div class="stat-box">
+            <div class="stat-box-val">$${currentResult.score}</div>
+            <div class="stat-box-lbl">Total Score</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val">${currentResult.served}</div>
+            <div class="stat-box-lbl">Drinks Served</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val">${currentResult.accuracy}%</div>
+            <div class="stat-box-lbl">Accuracy</div>
+          </div>
+        </div>
+      `;
+      dom.btnEndPrimary.textContent = '🔄 Play Morning Rush Again';
+      dom.btnEndPrimary.onclick = () => startShift('solo', 1);
+      dom.endModal.classList.remove('hidden');
+    }
+
+    function getLeaderboard() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHighScore(name, score, modeLabel) {
+      if (score <= 0) return;
+      try {
+        const list = getLeaderboard();
+        list.push({ name, score, mode: modeLabel, date: new Date().toLocaleDateString() });
+        list.sort((a, b) => b.score - a.score);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 8)));
+      } catch (e) {
+        // Ignore storage quota errors in restricted sandboxes
+      }
+    }
+
+    function renderLeaderboard() {
+      const list = getLeaderboard();
+      if (!list.length) {
+        dom.leaderboardList.innerHTML = `<li class="lb-row" style="justify-content:center;color:var(--text-muted);">No shifts recorded yet — be the first!</li>`;
+        return;
+      }
+      dom.leaderboardList.innerHTML = list.map((entry, i) => `
+        <li class="lb-row">
+          <span><span class="lb-rank">#${i + 1}</span>${escapeHTML(entry.name)} <small style="color:var(--text-muted);">(${entry.mode})</small></span>
+          <span style="color:var(--success);font-weight:900;">$${entry.score}</span>
+        </li>
+      `).join('');
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /* ==========================================================================
+       9. SELF-CONTAINED OFFLINE HTML DOWNLOADER (FOR SHARING WITH FRIENDS)
+       ========================================================================== */
+    function downloadStandaloneHTML() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Cozy_Rush_Cafe_Offline.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded Cozy_Rush_Cafe_Offline.html!', 'good');
+      } catch (err) {
+        showToast('Save page via browser menu (Ctrl+S / Cmd+S) to share!', 'bad');
+      }
+    }
+
+    /* ==========================================================================
+       10. EVENT LISTENERS & BOOTSTRAP
+       ========================================================================== */
+    dom.btnTrash.addEventListener('click', () => clearTray(true));
+    dom.btnServe.addEventListener('click', () => serveOrder(null));
+
+    dom.btnMute.addEventListener('click', () => {
+      const muted = SoundFX.toggleMute();
+      dom.btnMute.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+    });
+
+    dom.btnMenu.addEventListener('click', () => {
+      if (state.running) {
+        state.paused = true;
+        dom.btnResumeGame.style.display = 'inline-block';
+      } else {
+        dom.btnResumeGame.style.display = 'none';
+      }
+      renderLeaderboard();
+      dom.startModal.classList.remove('hidden');
+    });
+
+    dom.btnResumeGame.addEventListener('click', () => {
+      state.paused = false;
+      state.lastFrameTime = performance.now();
+      dom.startModal.classList.add('hidden');
+    });
+
+    document.getElementById('btnStartSolo').addEventListener('click', () => startShift('solo', 1));
+    document.getElementById('btnStartP2P').addEventListener('click', () => startShift('p2p', 1));
+
+    dom.btnEndMenu.addEventListener('click', () => {
+      dom.endModal.classList.add('hidden');
+      renderLeaderboard();
+      dom.startModal.classList.remove('hidden');
+    });
+
+    document.getElementById('btnClearScores').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      renderLeaderboard();
+      showToast('Leaderboard cleared');
+    });
+
+    document.getElementById('btnDownloadGame').addEventListener('click', downloadStandaloneHTML);
+
+    // Keyboard shortcuts for desktop speed-runners
+    window.addEventListener('keydown', (e) => {
+      if (!state.running || state.paused) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        serveOrder(null);
+      } else if (e.key === 'Backspace' || e.key === 'Escape') {
+        clearTray(true);
+      }
+    });
+
+    // Initialize UI on load
+    buildStations();
+    renderTray();
+    renderCustomers();
+    renderLeaderboard();
+  </script>
+</body>
+</html>
